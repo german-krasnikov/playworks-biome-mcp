@@ -63,12 +63,12 @@ jobs:
       - name: Run tests
         if: matrix.python-version != '3.12'
         working-directory: server
-        run: uv run pytest tests/ -m "not live" -q --tb=short
+        run: uv run pytest tests/ -m "not live" -q --tb=short -n 3 --dist loadfile
 
       - name: Run tests with coverage
         if: matrix.python-version == '3.12'
         working-directory: server
-        run: uv run pytest tests/ -m "not live" -q --tb=short --cov --cov-report=xml
+        run: uv run pytest tests/ -m "not live" -q --tb=short --cov --cov-report=xml -n 3 --dist loadfile
 
       - name: Upload coverage to Codecov
         if: matrix.python-version == '3.12'

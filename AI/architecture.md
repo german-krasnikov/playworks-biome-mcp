@@ -107,7 +107,7 @@ Not used by a running server: `middleware.py`, `js_field_caps.py` (a Python copy
 1. Add a method to `window.__luna_mcp` in `js/luna_helpers.js`. Return a string.
 2. Add an async wrapper in `tools/<area>_tools.py`, inside its `register_…` function. The docstring is what the client reads.
 3. Call `maybe_expose(mcp, fn, exposed, read_only=…)`. Pass `read_only=False` if it changes anything.
-4. Return `{name: (fn, {"x": int})}` with an explicit parameter map. With `None`, batch passes text (D2).
+4. Return `{name: (fn, None)}`. `batch` reads the argument types from the annotations: `int`, `float`, `bool`, or one of them with `| None`. Anything else arrives as text. A bool accepts true/false, 1/0, yes/no and on/off; other text is an error.
 5. For a client to see it, add the name to `EXPOSED_TOOLS` and update the count in `server/tests/test_consolidation.py`.
 6. Add a cost in `budget/registry.py` or `budget/costs.py`. An MCP tool needs one (`server/tests/test_budget_registry.py`); a batch-only tool without one gets 150 in, 800 out, tier `mid`.
 7. If it writes, review the name sets at `server/src/luna_mcp/server.py:286`.

@@ -130,7 +130,7 @@ Paths in this table are in `server/src/luna_mcp/`.
 | `LUNA_DEGRADATION` | 1 | `0` turns the offline refusal off | `composition.py` |
 | `LUNA_HINTER` | 1 | `0` turns usage hints off | `composition.py` |
 | `LUNA_REFLECT` | 1 | `0` turns read-back checks off | `reflect/__init__.py` |
-| `LUNA_MCP_VALIDATE` | 1 | `0` turns the batch guard off. Not a safe way around D1: with D2, `set_transform` then writes text into the vector | `tools/batch.py`, `schema_guard.py` |
+| `LUNA_MCP_VALIDATE` | 1 | `0` turns the batch guard off | `tools/batch.py`, `schema_guard.py` |
 | `LUNA_MCP_LESSONS` | 1 | `0` skips the lesson database | `server.py` |
 | `LUNA_MCP_METRICS` | off | `1` appends to `metrics.jsonl` | `server.py` |
 | `LUNA_MCP_WATCHDOG` | off | `1` scans console errors after a batch write | `server.py` |
@@ -158,11 +158,11 @@ In the data folder: `lessons.db`, `history.db` (auto budget), `metrics.jsonl`, `
 
 Found by reading and by offline runs at `8f26057`. Behaviour against a stubbed or mock page is proven; a real Playworks build was not used. Paths are in `server/src/luna_mcp/`.
 
+D2, D3 and D19 are fixed: `batch` now converts int, float and bool arguments (`server/tests/test_batch_types.py`). The other numbers did not change.
+
 | # | Defect | Where |
 |---|---|---|
 | D1 | `get_component`, `set_property`, `set_transform` cannot succeed in `batch`: the guard requires a leading `/`, the page script finds nothing with one. One such line aborts the whole batch, and `_no_validate=true` does not bypass that. | `schema_guard.py`, `tools/batch.py`, `findByPath` in `js/luna_helpers.js` |
-| D2 | `batch` passes text for int, float and bool parameters of [54 tools](tools.md#arguments-that-reach-batch-as-strings-d2): `get_console count=10` fails. The bundled templates `check_install_button`, `repro_click` and `diagnose_endcard` fail for this reason. | `server.py` registers the wrappers, so `derive_params` sees `*args, **kw` |
-| D3 | **Safety.** `jake_build execute=false` inside `batch` starts the real build, because the text `'false'` is true. Other boolean arguments: D19. | `tools/luna_config_tools.py`, `luna_config/jake_driver.py` |
 | D4 | Guard, read-back, budget, offline refusal, hints, lessons, recording and metrics wrap only `batch` calls. | `tools/__init__.py` registers before `apply_composition` runs |
 | D5 | `replay`, `record_diff` and `python -m luna_mcp.cli.replay` raise `ImportError`: `tools.batch.dispatch` does not exist. | `tools/record_tools.py`, `cli/replay.py` |
 | D6 | `python -m luna_mcp.cli.ci` fails every baseline: nothing fills the registry. Once it does, `size mismatch` would count as a pass (it contains `MATCH`). | `cli/ci.py`, `cli/ci_runner.py` |
@@ -177,8 +177,9 @@ Found by reading and by offline runs at `8f26057`. Behaviour against a stubbed o
 | D15 | `mcp>=1.1.0` has no upper bound; with 2.x the server does not import. | `server/pyproject.toml` |
 | D16 | Some code runs in the top page although the playable is in the iframe: `motion_summary` fails with `ReferenceError` (also `analyze_animation` without the LLM); `audit_pc_modules` and `recommend_pc_replacements` see no `pc` there and report every module unused; `pc.*` stubs would not reach the playable; baseline checks seed `Math.random` in the wrong window. `get_connection_info` looks for `pc.Debugger` there and can report `not found` wrongly. The build key of visual baselines also comes from the top page, so a rebuilt playable can reuse old baselines (read in the code). | `tools/timeline_tools.py`, `wiring.py` (`send_fn`), `regression/determinism.py`, `tools/diagnostics_tools.py`, `regression/store.py` |
 | D17 | The updater writes wrong values: its job installs `mcp` 2.x, so it counts 1728 tests (1942 exist); its tool count 198 is a text match (115 listed); its version stays 0.1.0 because release headings are `## [vX.Y.Z]`. | `update-readme.yml`, `scripts/update_readme.py` |
-| D18 | Keyword routes of `route_intent` fail for errors (`count=`), for multi-word physics questions (unquoted text), and for rebuild and build-size requests (wrong argument name). The `load`, `cta` and `orientation` playtest templates fail at `count=`. | `intent_router/router.py`, `playtest/generator.py` |
-| D19 | **Safety.** A boolean argument listed in D2 arrives as text, so any non-empty value is true. In `batch`, `template_save overwrite=false` overwrites the file. `apply_jakefile_patch` and `apply_pc_replacement` only preview with `dry_run=false`; `dry_run=` with nothing after it applies. | `tools/template_tools.py`, `tools/jakefile_tools.py`, `tools/pc_replacer_tools.py` |
+| D18 | Keyword routes of `route_intent` fail for multi-word physics questions and paths with a space (unquoted text), and for rebuild and build-size requests (wrong argument name). | `intent_router/router.py` |
+| D20 | **Safety.** `batch` splits its text at line breaks before it reads quotes. `template_save body="…"` with several lines saves nothing and runs the lines, `jake_build execute=true` included. Call the MCP tool `template_save` directly. | `tools/batch.py` |
+| D21 | **Safety.** `route_intent` pastes the intent into the batch text. A line break in the intent starts a new command, such as `luna_config_set`. | `intent_router/router.py` |
 
 ## Source text that misleads
 

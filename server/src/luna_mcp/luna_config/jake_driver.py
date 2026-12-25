@@ -26,7 +26,7 @@ class JakeDriver:
         valid, reason = self._validate()
         cmd = self._cmd()
 
-        if dry_run or not execute:
+        if dry_run or execute is not True:  # text such as "false" must never start a build
             return {
                 "dry_run": True,
                 "command": cmd,

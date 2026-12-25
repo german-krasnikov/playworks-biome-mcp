@@ -4,15 +4,29 @@ from __future__ import annotations
 import inspect
 import os
 import shlex
+import types
+import typing
 
 _TOOL_REGISTRY: dict[str, tuple] = {}
 _VALIDATE = os.environ.get("LUNA_MCP_VALIDATE", "1") != "0"
 _COERCIBLE = {int, float, bool, str}
+_BOOLS = {"true": True, "1": True, "yes": True, "on": True,
+          "false": False, "0": False, "no": False, "off": False}
+
+
+def _plain_type(ann) -> type:
+    """The value type of an annotation: `bool | None` gives bool, anything unknown stays text."""
+    if typing.get_origin(ann) in (typing.Union, types.UnionType):
+        members = [a for a in typing.get_args(ann) if a is not type(None)]
+        ann = members[0] if len(members) == 1 else str
+    return ann if ann in _COERCIBLE else str
 
 
 def derive_params(fn) -> dict[str, type]:
-    """Build a param-type dict from fn's signature, mirroring coerce_args coercible types."""
-    import typing
+    """Build a param-type dict from fn's signature, mirroring coerce_args coercible types.
+
+    Pass the tool itself: a `*args, **kw` wrapper has no parameters to derive.
+    """
     try:
         hints = typing.get_type_hints(fn)
     except Exception:
@@ -21,8 +35,7 @@ def derive_params(fn) -> dict[str, type]:
     for name, p in inspect.signature(fn).parameters.items():
         if p.kind in (p.VAR_POSITIONAL, p.VAR_KEYWORD):
             continue
-        ann = hints.get(name, p.annotation)
-        result[name] = ann if ann in _COERCIBLE else str
+        result[name] = _plain_type(hints.get(name, p.annotation))
     return result
 
 
@@ -49,7 +62,7 @@ def parse_command(line: str) -> tuple[str, dict]:
 
 
 def coerce_args(kwargs: dict[str, str], param_types: dict[str, type]) -> dict:
-    """Convert string values to expected types."""
+    """Convert string values to expected types. An unclear bool is an error, never a guess."""
     result = {}
     for key, val in kwargs.items():
         t = param_types.get(key)
@@ -58,7 +71,9 @@ def coerce_args(kwargs: dict[str, str], param_types: dict[str, type]) -> dict:
         elif t == float:
             result[key] = float(val)
         elif t == bool:
-            result[key] = val.lower() in ("true", "1", "yes")
+            if val.lower() not in _BOOLS:
+                raise ValueError(f"{key} must be true or false, got {val!r}")
+            result[key] = _BOOLS[val.lower()]
         else:
             result[key] = val
     return result

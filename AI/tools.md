@@ -34,17 +34,17 @@ Source files are in `server/src/luna_mcp/`. In **Needs**, *helpers* means Chrome
 | `tools/insights_tools.py` | `insights_events`, `insights_state` | `insights_record_start` | helpers | `insights_record_start` wraps `window.pi.logEvent` |
 | `tools/intent_tools.py` | `route_intent` | none | what the routed tool needs; `claude` optional | can run other batch tools (D18) |
 | `tools/jake_tasks_tools.py` | `discover_jake_tasks` | none | files; `jake` on `PATH` | starts `jake -T` in the folder you pass |
-| `tools/jakefile_tools.py` | none | `analyze_jakefile`, `apply_jakefile_patch`, `revert_jakefile_patch`, `suggest_jakefile_patch` | files: `Jakefile.js`, `git`; `suggest_…`: `claude` | `apply_…`/`revert_…` rewrite `Jakefile.js` (`dry_run` defaults to true; in batch see D19) |
+| `tools/jakefile_tools.py` | none | `analyze_jakefile`, `apply_jakefile_patch`, `revert_jakefile_patch`, `suggest_jakefile_patch` | files: `Jakefile.js`, `git`; `suggest_…`: `claude` | `apply_…`/`revert_…` rewrite `Jakefile.js` (`dry_run` defaults to true) |
 | `tools/lifecycle_tools.py` | `lifecycle_events`, `wait_for_lifecycle` | none | helpers | adds event listeners in the page |
 | `tools/llm_tools.py` | `analyze_screenshot`, `describe_playable`, `verify_visual_state` | `compare_screenshots` | Chrome and `claude` | temp screenshot files; image content leaves through `claude` |
-| `tools/luna_config_tools.py` | `luna_config_diff`, `luna_config_get` | `jake_build`, `luna_config_set` | files: `config.json`, `jake` | `luna_config_set` writes the file (one `.bak`); `jake_build` runs `./jake build` (D3) |
+| `tools/luna_config_tools.py` | `luna_config_diff`, `luna_config_get` | `jake_build`, `luna_config_set` | files: `config.json`, `jake` | `luna_config_set` writes the file (one `.bak`); `jake_build execute=true` runs `./jake build` |
 | `tools/macro_tools.py` | `ask`, `do`, `endcard`, `gameplay`, `monetization` | none | `claude` | `do`, `endcard`, `gameplay`, `monetization` run plans that may write; `ask` rejects tools outside `macro/whitelist.py` |
 | `tools/modify_tools.py` | `set_property`, `set_transform` | none | helpers | live component values and local transform |
 | `tools/netcond_tools.py` | `block_urls`, `clear_network`, `set_network` | none | Chrome | network emulation and URL blocking |
 | `tools/network_tools.py` | none | `get_memory_info`, `get_network_requests`, `trigger_gc` | Chrome | `trigger_gc` forces garbage collection |
 | `tools/optimize_tools.py` | `optimize_build_size`, `optimize_status` | none | files and Chrome; `claude` for the Jakefile part | nothing: returns a plan |
 | `tools/particle_tools.py` | `audit_particles` | none | helpers | nothing |
-| `tools/pc_replacer_tools.py` | `audit_pc_modules`, `recommend_pc_replacements` | `apply_pc_replacement`, `revert_pc_replacement`, `validate_pc_replacement` | Chrome (top page, D16); `validate_…`: baseline | `apply_…`/`revert_…` patch `pc.*` in the top page (`dry_run`: see D19) |
+| `tools/pc_replacer_tools.py` | `audit_pc_modules`, `recommend_pc_replacements` | `apply_pc_replacement`, `revert_pc_replacement`, `validate_pc_replacement` | Chrome (top page, D16); `validate_…`: baseline | `apply_…`/`revert_…` patch `pc.*` in the top page (`dry_run` defaults to true) |
 | `tools/perf_tools.py` | `cdp_perf_metrics` | none | Chrome | nothing |
 | `tools/physics_forensics_tools.py` | `inspect_bodies`, `physics_query` | `contact_pairs` | helpers | nothing |
 | `tools/physics_tools.py` | `diagnose_physics`, `physics_health_check` | `compare_physics_states`, `detect_physics_backend` | helpers; `claude` optional | nothing |
@@ -59,7 +59,7 @@ Source files are in `server/src/luna_mcp/`. In **Needs**, *helpers* means Chrome
 | `tools/state_tools.py` | none | `restore_state`, `snapshot_state`, `watch_property` | helpers | `restore_state` writes a transform (not a reliable undo, see README) |
 | `tools/stats_tools.py` | `mcp_stats` | none | nothing | nothing |
 | `tools/tappable_tools.py` | `hit_test`, `why_not_tappable` | none | helpers | nothing |
-| `tools/template_tools.py` | `template`, `template_list`, `template_save` | none | what the template needs | `template` runs batch commands; `template_save` writes to the data folder (`overwrite`: see D19) |
+| `tools/template_tools.py` | `template`, `template_list`, `template_save` | none | what the template needs | `template` runs batch commands; `template_save` writes to the data folder (`overwrite` defaults to false) |
 | `tools/text_tools.py` | `diagnose_text` | none | helpers | forces a text mesh update |
 | `tools/timeline_tools.py` | `analyze_animation`, `motion_summary` | `capture_timeline`, `compare_animation_states` | Chrome; `claude` optional | temp screenshot files; `motion_summary` fails (D16) |
 | `tools/trace_tools.py` | `trace_frames` | none | Chrome tracing | nothing |
@@ -74,12 +74,6 @@ Source files are in `server/src/luna_mcp/`. In **Needs**, *helpers* means Chrome
 `maybe_expose` marks a tool read-only unless told otherwise. These 16 are marked as writing: `block_urls`, `clear_emulation`, `clear_network`, `diagnose_text`, `index_build`, `set_cpu_throttle`, `set_device_metrics`, `set_network`, `set_playground_field`, `set_property`, `set_transform`, `simulate_swipe`, `step_frame`, `template_save`, `visual_baseline_invalidate`, `visual_baseline_save`.
 
 These MCP tools change state but are marked read-only, so a client may not ask before running them: `eval_js`, `do`, `endcard`, `gameplay`, `monetization`, `route_intent`, `run_generated_playtest`, `template`, `click_marker`, `pause_game`, `resume_game`, `record_start`, `record_stop`, `replay`, `set_budget`, `visual_baseline_check`, `discover_jake_tasks`. `batch`, `connect` and `ping` carry no annotation at all. The list is from reading the handlers; recheck it when you add a tool.
-
-## Arguments that reach batch as strings (D2)
-
-54 tools declare int, float or bool parameters that `batch` does not convert. Omit those arguments where a default exists. Where the parameter is required, the handler receives text.
-
-`analyze_animation`, `apply_asset_optimization`, `apply_jakefile_patch`, `apply_pc_replacement`, `capture_timeline`, `click_marker`, `compare_animation_states`, `coverage_raw`, `coverage_report`, `diagnose_physics`, `distill_hierarchy`, `eval_js`, `get_build_assets`, `get_console`, `get_events`, `get_hierarchy`, `get_network_requests`, `get_scope_variables`, `get_source_context`, `heap_sample`, `hit_test`, `inspect_bodies`, `inspect_marker`, `jake_build`, `lifecycle_events`, `list_pages`, `motion_summary`, `move_camera`, `optimize_build_size`, `physics_query`, `raycast`, `recommend_asset_optimization`, `recommend_pc_replacements`, `replay`, `screenshot_som`, `set_breakpoint`, `set_cpu_throttle`, `set_device_metrics`, `set_transform`, `simulate_click`, `simulate_drag`, `simulate_key`, `simulate_pinch`, `simulate_swipe`, `simulate_touch`, `stream_until`, `template_save`, `trace_frames`, `triage_console`, `tween_health`, `visual_baseline_save`, `wait_for_lifecycle`, `watch`, `watch_property`.
 
 ## Regenerate the lists
 

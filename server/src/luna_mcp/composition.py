@@ -8,6 +8,7 @@ from typing import Any
 
 from .budget.registry import cost_of
 from .server_helpers import _maybe_inject_lesson
+from .tools.batch import derive_params
 
 logger = logging.getLogger(__name__)
 
@@ -126,6 +127,8 @@ def apply_composition(
 
     registry = {}
     for name, (fn, params) in all_tools.items():
+        if params is None:
+            params = derive_params(fn)  # before wrapping: the wrappers hide the signature
         if name in mutation_cmds:
             fn = _guarded(name, fn, guard_module)
         if reflect_fn and name in reflect_cmds:

@@ -11,6 +11,18 @@ Chrome DevTools Protocol (CDP).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- `batch` converts int, float and bool arguments for every tool. Before, 54 tools got text, and the text "false" counted as true
+- `jake_build execute=false` in a batch shows the preview. Before, it started a real build
+- `template_save overwrite=false` in a batch keeps the existing template. Before, it replaced it
+- `dry_run=false` works in a batch for `apply_jakefile_patch` and `apply_pc_replacement`. Before, the text "false" counted as true, so they only showed a preview
+- A bool argument with unclear text, such as `execute=` or `execute=flase`, is an error instead of a guess
+- The bundled templates `check_install_button`, `repro_click` and `diagnose_endcard`, and the `load`, `cta` and `orientation` playtests, no longer stop at a number argument
+
+---
+
 ## [v0.2.2] — 2026-08-12
 
 ### Added

@@ -69,7 +69,7 @@ async def jake_build(
     Pass execute=True to actually invoke subprocess.
     """
     driver = JakeDriver(project_path=project_path)
-    result = driver.build(dry_run=not execute, execute=execute)
+    result = driver.build(dry_run=execute is not True, execute=execute)
 
     if result.get("error"):
         return f"[ERROR: {result['error']}]"

@@ -220,7 +220,7 @@ All replies come from the real server and its page script. They ran on a small s
 - **Status.** Beta. The automated tests use mock scenes, not live builds. [Known defects](AI/README.md#known-defects)
 - **What the object check covers.** Existence, active parents, zero scale, a position beyond 9,999 on any axis, mesh and sprite renderers, and fallback shaders. It does not check UI images, transparency, `CanvasGroup`, masks, a parent's scale or what lies on top. If no line says `[!!]`, check those yourself.
 - **What it can change.** The running page. Reload it to drop live edits.
-- **Your files.** `batch` runs several commands in one call, and some of them reach your project. `luna_config_set` overwrites Luna's `config.json` without a preview and keeps one `.bak` copy. `jake_build` can start a build. **Never write `execute=false` there: it starts the build.** Leave `execute` out to get a preview.
+- **Your files.** `batch` runs several commands in one call, and some of them reach your project. `luna_config_set` overwrites Luna's `config.json` without a preview and keeps one `.bak` copy. `jake_build execute=true` starts a build, and `apply_jakefile_patch dry_run=false` rewrites `Jakefile.js`. Without those arguments both only show a preview.
 - **Approval.** Keep your client's approval on for this server. `eval_js` runs any JavaScript, and `run_generated_playtest` and `template` can run `batch` commands. All three are marked read-only, so your client may not ask by itself. [Full list](AI/tools.md#read-only-annotations)
 - **Your data.** Replies go to your AI client and its provider. The server's own image analysis is off unless you set `LUNA_VISUAL_LLM=1`.
 - **Extra extension.** Animator, editor camera and some collider tools need Unity's Plugin Debugger extension.
@@ -251,10 +251,9 @@ Checked December 25, 2026.
 | Repository | What it does |
 |---|---|
 | [unity-biome-mcp](https://github.com/german-krasnikov/unity-biome-mcp) | Edit and playtest an open Unity project from an AI client, a terminal or a chat in the editor |
-| [biome-unity-spark-mcp](https://github.com/german-krasnikov/biome-unity-spark-mcp) | Experimental: let an AI client take screenshots of a Unity Spark tab |
 | [biome-cocos-mcp](https://github.com/german-krasnikov/biome-cocos-mcp) | Edit Cocos Creator scenes and assets from an MCP client or a terminal |
 | [biome-html](https://github.com/german-krasnikov/biome-html) | Play the browser games built with these engines |
-| [biome-mcp](https://github.com/german-krasnikov/biome-mcp) | The Python framework under the Unity, Cocos and Spark servers |
+| [biome-mcp](https://github.com/german-krasnikov/biome-mcp) | The Python framework under the Unity and Cocos servers |
 
 ## License
 

@@ -2,6 +2,8 @@
 import re
 from typing import Optional
 
+from luna_mcp.tools.batch import split_commands
+
 _FENCE_RE = re.compile(r'^```\w*\s*$|^```\s*$', re.MULTILINE)
 
 
@@ -10,21 +12,13 @@ class PlanError(Exception):
 
 
 def clean_dsl(raw: Optional[str], max_lines: int = 12) -> str:
-    """Strip markdown fences, prose, blank lines. Return command-shaped lines only."""
+    """Strip markdown fences, prose, blank lines. Return command-shaped lines only, quoted values whole."""
     # Note: snake_case tool names expected. camelCase passes filter but fails dry_run validation.
     text = _FENCE_RE.sub("", raw or "").strip()
-    out = []
-    for line in text.split("\n"):
-        line = line.strip()
-        if not line:
-            continue
-        first_token = line.split()[0]
-        if not first_token.replace("_", "").isalnum():
-            continue
-        out.append(line)
-        if len(out) >= max_lines:
-            break
-    return "\n".join(out)
+    def prose(line: str) -> bool:
+        return not line.split()[0].replace("_", "").isalnum()
+
+    return "\n".join(split_commands(text, skip=prose)[:max_lines])
 
 
 async def plan_batch(

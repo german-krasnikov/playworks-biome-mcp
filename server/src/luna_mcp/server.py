@@ -335,6 +335,7 @@ _batch_help = _make_batch_help(_all_tools)
 @mcp.tool()
 async def batch(commands: str, mode: str = "continue") -> str:
     """Execute multiple commands in one call. One command per line: 'cmd key=value'.
+    Put a value with spaces or line breaks in quotes. A line that starts with # is a comment.
     mode: continue (default) or stop on first error."""
     return await execute_batch(commands, mode)
 

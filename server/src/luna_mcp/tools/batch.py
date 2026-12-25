@@ -6,12 +6,14 @@ import os
 import shlex
 import types
 import typing
+from collections.abc import Callable
 
 _TOOL_REGISTRY: dict[str, tuple] = {}
 _VALIDATE = os.environ.get("LUNA_MCP_VALIDATE", "1") != "0"
 _COERCIBLE = {int, float, bool, str}
 _BOOLS = {"true": True, "1": True, "yes": True, "on": True,
           "false": False, "0": False, "no": False, "off": False}
+_FLAGS = {"_no_validate": bool, "_no_reflect": bool}  # read by the wrappers, not by the tools
 
 
 def _plain_type(ann) -> type:
@@ -46,6 +48,44 @@ def register_batch_tool(name: str, handler, params):
     _TOOL_REGISTRY[name] = (handler, params)
 
 
+def _open_quote(line: str, quote: str) -> str:
+    """The quote that is still open after line, by the rules of shlex."""
+    i = 0
+    while i < len(line):
+        ch = line[i]
+        if ch == "\\" and quote != "'":
+            i += 1  # the next character is escaped
+        elif quote:
+            quote = "" if ch == quote else quote
+        elif ch in "'\"":
+            quote = ch
+        i += 1
+    return quote
+
+
+def split_commands(text: str, skip: Callable[[str], bool] = lambda line: line.startswith("#")) -> list[str]:
+    """One command per line. A quoted value may span lines and stays in its command.
+
+    A line that skip accepts at the start of a command is left out, quotes and all. A quote that is
+    never closed takes the rest of the text with it: those lines may be data, so none of them may
+    run as a command.
+    """
+    commands: list[str] = []
+    held: list[str] = []
+    quote = ""
+    for line in text.split("\n"):
+        if not quote and (not line.strip() or skip(line.strip())):
+            continue
+        held.append(line)
+        quote = _open_quote(line, quote)
+        if not quote:
+            commands.append("\n".join(held).strip())
+            held = []
+    if held:
+        commands.append("\n".join(held).strip())
+    return commands
+
+
 def parse_command(line: str) -> tuple[str, dict]:
     """Parse 'cmd key=value key=value' into (cmd_name, kwargs)."""
     parts = shlex.split(line.strip())
@@ -65,7 +105,7 @@ def coerce_args(kwargs: dict[str, str], param_types: dict[str, type]) -> dict:
     """Convert string values to expected types. An unclear bool is an error, never a guess."""
     result = {}
     for key, val in kwargs.items():
-        t = param_types.get(key)
+        t = param_types.get(key) or _FLAGS.get(key)
         if t == int:
             result[key] = int(val)
         elif t == float:
@@ -99,17 +139,21 @@ async def execute_batch(commands_text: str, mode: str = "continue", dry_run: boo
 
     dry_run=True: validate all steps without executing — returns DRY-RUN OK or ABORTED.
     """
-    raw_lines = [l.strip() for l in commands_text.strip().split("\n") if l.strip()]
-
-    # Parse all lines first (needed for dry_run pre-flight)
+    # Parse all commands first (needed for dry_run pre-flight)
     parsed: list[tuple[str, dict]] = []
-    for line in raw_lines:
+    broken: dict[int, str] = {}
+    for i, line in enumerate(split_commands(commands_text)):
         try:
             cmd, kwargs = parse_command(line)
+            if dry_run:
+                if cmd not in _TOOL_REGISTRY:
+                    return f"[BATCH ABORTED at step {i + 1}]\nUnknown command: {cmd}"
+                coerce_args(kwargs, _TOOL_REGISTRY[cmd][1])
             parsed.append((cmd, kwargs))
         except Exception as e:
             if dry_run:
-                return f"[BATCH ABORTED at step 0]\nparse error: {e}"
+                return f"[BATCH ABORTED at step {i + 1}]\nparse error: {e}"
+            broken[i] = f"{e} in: {line.splitlines()[0][:80]}"
             parsed.append(("?", {}))
 
     if dry_run:
@@ -128,6 +172,8 @@ async def execute_batch(commands_text: str, mode: str = "continue", dry_run: boo
 
     for i, (cmd, kwargs) in enumerate(parsed):
         try:
+            if i in broken:
+                raise ValueError(broken[i])
             if cmd not in _TOOL_REGISTRY:
                 raise ValueError(f"Unknown command: {cmd}")
             handler, param_types = _TOOL_REGISTRY[cmd]

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from luna_mcp.templates.placeholders import PlaceholderError, expand, parse_args
 from luna_mcp.templates.registry import _BUNDLED_DIR, _USER_DIR, TemplateRegistry
-from luna_mcp.tools.batch import execute_batch
+from luna_mcp.tools.batch import execute_batch, split_commands
 
 from . import maybe_expose
 
@@ -21,11 +21,7 @@ def _make_tools(bundled_dir=_BUNDLED_DIR, user_dir=_USER_DIR):
             body = expand(t.body, kw)
         except PlaceholderError as e:
             return f"[INVALID: {e}]"
-        cmds = "\n".join(
-            ln for ln in body.split("\n")
-            if ln.strip() and not ln.strip().startswith("#")
-        )
-        result = await execute_batch(cmds, mode=mode)
+        result = await execute_batch("\n".join(split_commands(body)), mode=mode)
         return f"{result}\n[via template:{name}]"
 
     async def template_list(filter_str: str = "") -> str:

@@ -1,7 +1,10 @@
 """F13 Intent Router — smart dispatcher: keyword Tier 1 + Haiku Tier 2."""
 from __future__ import annotations
 
+import shlex
 from typing import Callable, Optional
+
+from luna_mcp.macro.planner import clean_dsl
 
 KEYWORD_ROUTES: dict[tuple, str] = {
     ("recompile", "rebuild", "jake", "task", "build script"): "discover_jake_tasks path={path}",
@@ -29,7 +32,9 @@ def route_tier1(intent: str, path: str = "") -> Optional[str]:
     lower = intent.lower()
     for keywords, template in KEYWORD_ROUTES.items():
         if any(k in lower for k in keywords):
-            return template.replace("{intent}", intent).replace("{path}", path)
+            # Quoted, so that a space or a line break in the text cannot start another argument or command
+            values = {"intent": shlex.quote(intent), "path": shlex.quote(path)}
+            return template.format_map(values)
     return None
 
 
@@ -47,7 +52,7 @@ async def route(
 
     if sampling and getattr(sampling, "enabled", False):
         sys_prompt = _SYS_PROMPT.format(tools=", ".join(tool_names))
-        plan = await sampling.plan(intent, sys_prompt)
+        plan = clean_dsl(await sampling.plan(intent, sys_prompt))
         if plan:
             dry = await execute_fn(plan, dry_run=True)
             if "[BATCH ABORTED" in dry or "[INVALID:" in dry:

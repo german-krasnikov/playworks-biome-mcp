@@ -158,7 +158,7 @@ In the data folder: `lessons.db`, `history.db` (auto budget), `metrics.jsonl`, `
 
 Found by reading and by offline runs at `8f26057`. Behaviour against a stubbed or mock page is proven; a real Playworks build was not used. Paths are in `server/src/luna_mcp/`.
 
-D2, D3 and D19 are fixed: `batch` now converts int, float and bool arguments (`server/tests/test_batch_types.py`). The other numbers did not change.
+D2, D3 and D19 to D21 are fixed: `batch` converts int, float and bool arguments (`server/tests/test_batch_types.py`), and text inside quotes never runs as a command (`server/tests/test_batch_lines.py`). The other numbers did not change.
 
 | # | Defect | Where |
 |---|---|---|
@@ -177,9 +177,7 @@ D2, D3 and D19 are fixed: `batch` now converts int, float and bool arguments (`s
 | D15 | `mcp>=1.1.0` has no upper bound; with 2.x the server does not import. | `server/pyproject.toml` |
 | D16 | Some code runs in the top page although the playable is in the iframe: `motion_summary` fails with `ReferenceError` (also `analyze_animation` without the LLM); `audit_pc_modules` and `recommend_pc_replacements` see no `pc` there and report every module unused; `pc.*` stubs would not reach the playable; baseline checks seed `Math.random` in the wrong window. `get_connection_info` looks for `pc.Debugger` there and can report `not found` wrongly. The build key of visual baselines also comes from the top page, so a rebuilt playable can reuse old baselines (read in the code). | `tools/timeline_tools.py`, `wiring.py` (`send_fn`), `regression/determinism.py`, `tools/diagnostics_tools.py`, `regression/store.py` |
 | D17 | The updater writes wrong values: its job installs `mcp` 2.x, so it counts 1728 tests (1942 exist); its tool count 198 is a text match (115 listed); its version stays 0.1.0 because release headings are `## [vX.Y.Z]`. | `update-readme.yml`, `scripts/update_readme.py` |
-| D18 | Keyword routes of `route_intent` fail for multi-word physics questions and paths with a space (unquoted text), and for rebuild and build-size requests (wrong argument name). | `intent_router/router.py` |
-| D20 | **Safety.** `batch` splits its text at line breaks before it reads quotes. `template_save body="…"` with several lines saves nothing and runs the lines, `jake_build execute=true` included. Call the MCP tool `template_save` directly. | `tools/batch.py` |
-| D21 | **Safety.** `route_intent` pastes the intent into the batch text. A line break in the intent starts a new command, such as `luna_config_set`. | `intent_router/router.py` |
+| D18 | Keyword routes of `route_intent` fail for rebuild and build-size requests (wrong argument name). | `intent_router/router.py` |
 
 ## Source text that misleads
 

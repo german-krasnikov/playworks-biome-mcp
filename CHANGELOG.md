@@ -18,6 +18,13 @@ Chrome DevTools Protocol (CDP).
 - `jake_build execute=false` in a batch shows the preview. Before, it started a real build
 - `template_save overwrite=false` in a batch keeps the existing template. Before, it replaced it
 - `dry_run=false` works in a batch for `apply_jakefile_patch` and `apply_pc_replacement`. Before, the text "false" counted as true, so they only showed a preview
+- A quoted value in a batch may contain line breaks. Before, every line of it ran as a command, so saving a template with a build step could start the build
+- After a quote that is never closed, a batch runs nothing more and says so
+- `route_intent` passes the question and the path as one quoted argument. Before, a space broke the call, and a line break could start another command
+- Templates and generated plans keep blank lines and # lines inside a quoted value
+- A line that starts with # is a comment in a batch
+- `_no_reflect=false` keeps the read-back check on. Before, any text turned it off
+- A dry run of a batch reports unknown commands and wrong argument types
 - A bool argument with unclear text, such as `execute=` or `execute=flase`, is an error instead of a guess
 - The bundled templates `check_install_button`, `repro_click` and `diagnose_endcard`, and the `load`, `cta` and `orientation` playtests, no longer stop at a number argument
 
